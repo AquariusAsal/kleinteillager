@@ -16,8 +16,11 @@ public record LagerplatzDto(int Id, string Name, int Reihe, int Spalte)
     public static LagerplatzDto Von(Lagerplatz l) => new(l.Id, l.Name, l.Reihe, l.Spalte);
 }
 
-/// <summary>Antwort von GET /api/bestand: ein Lagerplatz mit Inhalt.</summary>
-public record BestandEintragDto(LagerplatzDto Lagerplatz, ArtikelDto? Artikel, int Menge, int Mindestbestand);
+/// <summary>Antwort von GET /api/bestand: ein Lagerplatz mit Inhalt. Kapazitaet = höchstens so viele Stück passen in die Box.</summary>
+public record BestandEintragDto(LagerplatzDto Lagerplatz, ArtikelDto? Artikel, int Menge, int Mindestbestand, int Kapazitaet);
+
+/// <summary>Body von POST /api/artikel: neuen Artikel anlegen.</summary>
+public record ArtikelAnlegenAnfrage(string? Bezeichnung, string? Norm);
 
 /// <summary>Antwort von GET /api/buchungen.</summary>
 public record BuchungDto(int Id, DateTime Zeitpunkt, BuchungsTyp Typ, ArtikelDto Artikel, string LagerplatzName, int Menge)
@@ -41,5 +44,5 @@ public record BuchungsAntwort(
     string Meldung,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] BuchungDto? Buchung = null);
 
-/// <summary>Antwort von GET /api/portal.</summary>
-public record PortalStatusDto(string Art, string Zustand, string? AktuelleBox);
+/// <summary>Antwort von GET /api/portal. Schritt: "Holen", "Buchen", "Zurueckstellen" oder null (kein Auftrag).</summary>
+public record PortalStatusDto(string Art, string Zustand, string? AktuelleBox, string? Schritt);

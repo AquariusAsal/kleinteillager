@@ -23,6 +23,7 @@ export interface BestandEintrag {
   artikel: Artikel | null; // null = Box ist leer / nicht belegt
   menge: number; // Stück in der Box
   mindestbestand: number; // darunter wird die Box als "knapp" markiert
+  kapazitaet: number; // höchstens so viele Stück passen in die Box
 }
 
 export type BuchungsTyp = "Einlagerung" | "Ausgabe" | "Korrektur";
@@ -48,6 +49,28 @@ export interface AusgabeAntwort {
   ok: boolean;
   meldung: string;
   buchung?: Buchung;
+}
+
+/** Body von POST /api/einlagern. Ohne lagerplatzId sucht das Backend selbst eine Box. */
+export interface EinlagernAnfrage {
+  artikelId: number;
+  menge: number;
+  lagerplatzId?: number;
+  mindestbestand?: number;
+}
+
+/** Body von POST /api/artikel */
+export interface ArtikelAnlegenAnfrage {
+  bezeichnung: string;
+  norm: string;
+}
+
+/** Antwort von GET /api/portal */
+export interface PortalStatus {
+  art: string; // z. B. "Simuliert"
+  zustand: "Bereit" | "Faehrt" | "Stoerung";
+  aktuelleBox: string | null; // Box an der Entnahmestelle oder unterwegs
+  schritt: "Holen" | "Buchen" | "Zurueckstellen" | null; // Schritt des laufenden Auftrags
 }
 
 /** Antwort von GET /api/sitzung, POST /api/anmelden und POST /api/abmelden */

@@ -43,20 +43,30 @@ Nach `npm run build` kann auch das Backend selbst den Ordner `dist/` ausliefern
 - **Ausgabe** – Artikel antippen, Menge mit − / + oder Schnellwahl wählen, „ausgeben“ drücken.
   Das Backend lässt das (vorerst simulierte) Portal die Box holen und zurückstellen,
   das dauert ca. 1,5 s, dann wird abgebucht.
+- **Einlagern** – Artikel antippen (oder unten „Neuer Artikel“ anlegen), Menge wählen.
+  Das Dashboard schlägt eine Ziel-Box vor (zuerst eine Box mit demselben Artikel, in die die Menge
+  noch passt, sonst die erste freie). Im kleinen Regal darunter lässt sich jede freie Box oder jede
+  Box mit demselben Artikel selbst wählen. Bei einer freien Box kann der Mindestbestand gesetzt werden.
+  Während das Portal fährt, zeigt die Seite die Schritte (Box holen, buchen, zurückstellen),
+  danach das Ergebnis mit der Buchungsnummer.
 - **Verlauf** – Liste der letzten 50 Buchungen (Einlagerung, Ausgabe, Korrektur).
 
 Das Layout ist für ein 7"-Display (800×480) ausgelegt: alle Knöpfe sind mindestens 48 px hoch.
 
 ## REST-Schnittstelle (für das Backend)
 
-Das Dashboard nutzt diese drei Endpunkte des Backends (vollständige Liste inkl.
-Einlagern in `backend/README.md`). Die genauen Datentypen stehen in `src/types.ts`.
+Das Dashboard nutzt diese Endpunkte des Backends (Details in `backend/README.md`).
+Die genauen Datentypen stehen in `src/types.ts`.
 
 | Methode | Pfad                     | Antwort                                   |
 |---------|--------------------------|-------------------------------------------|
-| GET     | `/api/bestand`           | Liste aller Lagerplätze mit Artikel, Menge, Mindestbestand |
+| GET     | `/api/bestand`           | Liste aller Lagerplätze mit Artikel, Menge, Mindestbestand, Kapazität |
 | GET     | `/api/buchungen?limit=50`| Letzte Buchungen, neueste zuerst          |
+| GET     | `/api/artikel`           | alle Artikel                              |
+| POST    | `/api/artikel`           | Body `{ "bezeichnung": "…", "norm": "…" }` |
+| GET     | `/api/portal`            | Portal-Zustand und Schritt des Auftrags (für die Fortschrittsanzeige) |
 | POST    | `/api/ausgabe`           | Body `{ "artikelId": 2, "menge": 10 }`    |
+| POST    | `/api/einlagern`         | Body `{ "artikelId": 2, "menge": 25, "lagerplatzId": 20, "mindestbestand": 30 }` |
 
 Bei Fehlern antwortet das Backend mit HTTP 4xx und `{ "ok": false, "meldung": "…" }`.
 Die Meldung wird im Dashboard angezeigt.
@@ -68,7 +78,8 @@ Beispiel `/api/bestand` (ein Eintrag):
   "lagerplatz": { "id": 1, "name": "A1", "reihe": 1, "spalte": 1 },
   "artikel": { "id": 1, "bezeichnung": "Zylinderschraube M3x10", "norm": "DIN 912" },
   "menge": 180,
-  "mindestbestand": 50
+  "mindestbestand": 50,
+  "kapazitaet": 500
 }
 ```
 
@@ -76,7 +87,8 @@ Beispiel `/api/bestand` (ein Eintrag):
 
 `npm run dev` leitet alle Anfragen an `/api/...` an `BACKEND_URL` in `vite.config.ts` weiter
 (Standard `http://localhost:5080`). `npm run dev:mock` startet Vite im Modus „mock“,
-dann antwortet der Mock-Server.
+dann antwortet der Mock-Server. Den Nur-Lesen-Modus zeigt der Mock mit
+`$env:MOCK_NUR_LESEN=1; npm run dev:mock` (PowerShell).
 
 ## Ordnerstruktur
 
@@ -86,7 +98,7 @@ dashboard/
 ├── vite.config.ts      Adresse des Backends, Mock-Modus
 ├── mock/
 │   ├── daten.ts        Beispieldaten (Artikel, Boxen, Buchungen)
-│   └── mockServer.ts   Mock-Backend mit den drei Endpunkten
+│   └── mockServer.ts   Mock-Backend mit denselben Endpunkten wie das Backend
 └── src/
     ├── main.ts         Navigation zwischen den Seiten
     ├── api.ts          alle Backend-Aufrufe an einer Stelle
@@ -96,6 +108,7 @@ dashboard/
     └── views/
         ├── lager.ts      Seite „Lager“
         ├── ausgabe.ts    Seite „Ausgabe“
+        ├── einlagern.ts  Seite „Einlagern“
         └── buchungen.ts  Seite „Verlauf“
 ```
 
@@ -103,5 +116,7 @@ dashboard/
 
 - Eine Ausgabe kommt immer aus genau einer Box (die kleinste, die genug enthält).
 - Keine Anmeldung / Benutzerverwaltung.
-- Einlagern gibt es im Backend (`POST /api/einlagern`), aber noch keine Seite im Dashboard.
+- Alle Boxen fassen gleich viel (`Lager:BoxKapazitaet`, Standard 500 Stück).
+- Beim Einlagern wird gebucht, sobald die Box an der Entnahme steht; eine Bestätigung
+  „Teile eingelegt“ durch den Bediener gibt es noch nicht.
 - Korrekturbuchungen gibt es nur in den Beispieldaten.

@@ -46,6 +46,7 @@ builder.Services.AddSingleton<IPortalSteuerung>(sp => portalOptionen.Art.ToLower
     // "esp32"   => ActivatorUtilities.CreateInstance<Esp32Portal>(sp),
     _ => throw new InvalidOperationException($"Unbekannte Portal-Art '{portalOptionen.Art}'."),
 });
+builder.Services.AddSingleton(builder.Configuration.GetSection("Lager").Get<LagerOptionen>() ?? new LagerOptionen());
 builder.Services.AddSingleton<PortalSperre>();
 builder.Services.AddScoped<LagerService>();
 builder.AddZugriffsschutz();

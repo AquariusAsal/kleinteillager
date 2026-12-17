@@ -11,6 +11,13 @@ public record LagerErgebnis(int Status, BuchungsAntwort Antwort)
     public static LagerErgebnis Fehler(int status, string meldung) => new(status, new BuchungsAntwort(false, meldung));
 }
 
+/// <summary>Einstellungen aus dem Abschnitt "Lager" in appsettings.json.</summary>
+public class LagerOptionen
+{
+    /// <summary>Höchstens so viele Stück passen in eine Box (gilt für alle Boxen gleich).</summary>
+    public int BoxKapazitaet { get; set; } = 500;
+}
+
 /// <summary>
 /// Es gibt nur ein Portal. Diese Sperre sorgt dafür, dass immer nur ein Auftrag
 /// (Ausgabe oder Einlagerung) gleichzeitig läuft. Weitere Aufträge warten.
@@ -18,10 +25,17 @@ public record LagerErgebnis(int Status, BuchungsAntwort Antwort)
 public class PortalSperre
 {
     public SemaphoreSlim Sperre { get; } = new(1, 1);
+
+    /// <summary>
+    /// Schritt des laufenden Auftrags für die Fortschrittsanzeige im Dashboard
+    /// ("Holen", "Buchen", "Zurueckstellen"), null wenn kein Auftrag läuft.
+    /// </summary>
+    public string? Schritt { get; set; }
 }
 
 /// <summary>Die eigentliche Lagerlogik: Box auswählen, Portal fahren, Buchung schreiben.</summary>
-public class LagerService(LagerDbContext db, IPortalSteuerung portal, PortalSperre sperre, ILogger<LagerService> log)
+public class LagerService(
+    LagerDbContext db, IPortalSteuerung portal, PortalSperre sperre, LagerOptionen optionen, ILogger<LagerService> log)
 {
     public async Task<List<BestandEintragDto>> BestandAsync(CancellationToken ct)
     {
@@ -35,7 +49,8 @@ public class LagerService(LagerDbContext db, IPortalSteuerung portal, PortalSper
             LagerplatzDto.Von(l),
             l.Bestand is null ? null : ArtikelDto.Von(l.Bestand.Artikel),
             l.Bestand?.Menge ?? 0,
-            l.Bestand?.Mindestbestand ?? 0)).ToList();
+            l.Bestand?.Mindestbestand ?? 0,
+            optionen.BoxKapazitaet)).ToList();
     }
 
     public async Task<List<BuchungDto>> BuchungenAsync(int limit, CancellationToken ct)
@@ -83,6 +98,7 @@ public class LagerService(LagerDbContext db, IPortalSteuerung portal, PortalSper
                     $"Keine Box hat {anfrage.Menge} Stück (gesamt {boxen.Sum(b => b.Menge)}, größte Box {boxen[^1].Menge}).");
 
             // 1. Box holen. Klappt das nicht, wird nichts gebucht.
+            sperre.Schritt = "Holen";
             try
             {
                 await portal.BoxBereitstellenAsync(box.Lagerplatz, ct);
@@ -94,6 +110,7 @@ public class LagerService(LagerDbContext db, IPortalSteuerung portal, PortalSper
             }
 
             // 2. Buchen (Bestand und Buchung in einer Transaktion)
+            sperre.Schritt = "Buchen";
             box.Menge -= anfrage.Menge;
             var buchung = new Buchung
             {
@@ -115,18 +132,53 @@ public class LagerService(LagerDbContext db, IPortalSteuerung portal, PortalSper
         }
         finally
         {
+            sperre.Schritt = null;
             sperre.Sperre.Release();
         }
     }
 
     /// <summary>
+    /// Legt einen neuen Artikel an. Gibt es schon einen mit gleicher Bezeichnung und Norm
+    /// (Groß-/Kleinschreibung egal), wird nichts angelegt.
+    /// </summary>
+    public async Task<(int Status, ArtikelDto? Artikel, string Meldung)> ArtikelAnlegenAsync(
+        ArtikelAnlegenAnfrage anfrage, CancellationToken ct)
+    {
+        var bezeichnung = (anfrage.Bezeichnung ?? "").Trim();
+        var norm = (anfrage.Norm ?? "").Trim();
+        if (bezeichnung.Length == 0)
+            return (400, null, "Bitte eine Bezeichnung eingeben.");
+        if (bezeichnung.Length > 100)
+            return (400, null, "Die Bezeichnung darf höchstens 100 Zeichen lang sein.");
+        if (norm.Length > 30)
+            return (400, null, "Die Norm darf höchstens 30 Zeichen lang sein.");
+
+        // Wenige Artikel -> im Speicher vergleichen, damit es mit SQLite und MariaDB gleich funktioniert
+        var vorhanden = (await db.Artikel.AsNoTracking().ToListAsync(ct)).FirstOrDefault(a =>
+            string.Equals(a.Bezeichnung, bezeichnung, StringComparison.OrdinalIgnoreCase)
+            && string.Equals(a.Norm, norm, StringComparison.OrdinalIgnoreCase));
+        if (vorhanden is not null)
+            return (409, null, $"„{vorhanden.Bezeichnung}“ gibt es schon (Artikel {vorhanden.Id}).");
+
+        var artikel = new Artikel { Bezeichnung = bezeichnung, Norm = norm };
+        db.Artikel.Add(artikel);
+        await db.SaveChangesAsync(ct);
+        log.LogInformation("Neuer Artikel {Id}: {Bezeichnung} {Norm}", artikel.Id, bezeichnung, norm);
+        return (201, ArtikelDto.Von(artikel), "");
+    }
+
+    /// <summary>
     /// Lagert Teile ein. Ohne vorgegebenen Lagerplatz wird zuerst eine Box mit demselben Artikel
-    /// genommen (die mit dem kleinsten Bestand), sonst die erste freie Box.
+    /// genommen, in die die Menge noch passt (die mit dem kleinsten Bestand), sonst die erste freie Box.
+    /// Eine Box gilt als frei, wenn sie keinen Inhalt hat oder ihr Bestand 0 ist.
     /// </summary>
     public async Task<LagerErgebnis> EinlagernAsync(EinlagernAnfrage anfrage, CancellationToken ct)
     {
+        var kapazitaet = optionen.BoxKapazitaet;
         if (anfrage.Menge <= 0)
             return LagerErgebnis.Fehler(400, "Die Menge muss größer als 0 sein.");
+        if (anfrage.Menge > kapazitaet)
+            return LagerErgebnis.Fehler(400, $"Höchstens {kapazitaet} Stück passen in eine Box.");
         if (anfrage.Mindestbestand is < 0)
             return LagerErgebnis.Fehler(400, "Der Mindestbestand darf nicht negativ sein.");
 
@@ -140,26 +192,37 @@ public class LagerService(LagerDbContext db, IPortalSteuerung portal, PortalSper
             Lagerplatz? platz;
             if (anfrage.LagerplatzId is int gewuenscht)
             {
-                platz = await db.Lagerplaetze.Include(l => l.Bestand).FirstOrDefaultAsync(l => l.Id == gewuenscht, ct);
+                platz = await db.Lagerplaetze.Include(l => l.Bestand).ThenInclude(b => b!.Artikel)
+                    .FirstOrDefaultAsync(l => l.Id == gewuenscht, ct);
                 if (platz is null)
                     return LagerErgebnis.Fehler(404, $"Lagerplatz {gewuenscht} gibt es nicht.");
-                if (platz.Bestand is not null && platz.Bestand.ArtikelId != artikel.Id && platz.Bestand.Menge > 0)
-                    return LagerErgebnis.Fehler(409, $"Box {platz.Name} enthält schon einen anderen Artikel.");
+                if (platz.Bestand is { Menge: > 0 } belegt && belegt.ArtikelId != artikel.Id)
+                    return LagerErgebnis.Fehler(409,
+                        $"Box {platz.Name} ist mit „{belegt.Artikel.Bezeichnung}“ belegt. Bitte eine freie Box oder eine Box mit demselben Artikel wählen.");
+                var drin = platz.Bestand?.Menge ?? 0;
+                if (drin + anfrage.Menge > kapazitaet)
+                    return LagerErgebnis.Fehler(409, drin >= kapazitaet
+                        ? $"Box {platz.Name} ist voll ({drin} von {kapazitaet} Stück)."
+                        : $"Box {platz.Name} ist zu voll: Es passen nur noch {kapazitaet - drin} Stück hinein.");
             }
             else
             {
-                platz = await db.Lagerplaetze.Include(l => l.Bestand)
-                            .Where(l => l.Bestand != null && l.Bestand.ArtikelId == artikel.Id)
-                            .OrderBy(l => l.Bestand!.Menge).ThenBy(l => l.Id)
-                            .FirstOrDefaultAsync(ct)
+                var platzFuer = anfrage.Menge;
+                platz = (await db.Lagerplaetze.Include(l => l.Bestand)
+                            .Where(l => l.Bestand != null && l.Bestand.ArtikelId == artikel.Id && l.Bestand.Menge > 0)
+                            .ToListAsync(ct))
+                        .Where(l => l.Bestand!.Menge + platzFuer <= kapazitaet)
+                        .OrderBy(l => l.Bestand!.Menge).ThenBy(l => l.Id)
+                        .FirstOrDefault()
                         ?? await db.Lagerplaetze.Include(l => l.Bestand)
-                            .Where(l => l.Bestand == null)
+                            .Where(l => l.Bestand == null || l.Bestand.Menge == 0)
                             .OrderBy(l => l.Reihe).ThenBy(l => l.Spalte)
                             .FirstOrDefaultAsync(ct);
                 if (platz is null)
-                    return LagerErgebnis.Fehler(409, "Keine passende Box frei.");
+                    return LagerErgebnis.Fehler(409, "Keine passende Box frei: Alle Boxen mit diesem Artikel sind zu voll und es gibt keine leere Box.");
             }
 
+            sperre.Schritt = "Holen";
             try
             {
                 await portal.BoxBereitstellenAsync(platz, ct);
@@ -170,6 +233,7 @@ public class LagerService(LagerDbContext db, IPortalSteuerung portal, PortalSper
                 return LagerErgebnis.Fehler(503, $"Portal-Störung: {f.Message}");
             }
 
+            sperre.Schritt = "Buchen";
             if (platz.Bestand is null)
             {
                 db.Bestaende.Add(new Bestand
@@ -182,8 +246,12 @@ public class LagerService(LagerDbContext db, IPortalSteuerung portal, PortalSper
             }
             else
             {
-                // Eine leere Box darf einen neuen Artikel bekommen
-                platz.Bestand.ArtikelId = artikel.Id;
+                if (platz.Bestand.ArtikelId != artikel.Id)
+                {
+                    // Eine leere Box bekommt einen neuen Artikel: alter Mindestbestand gilt nicht mehr
+                    platz.Bestand.ArtikelId = artikel.Id;
+                    platz.Bestand.Mindestbestand = 0;
+                }
                 platz.Bestand.Menge += anfrage.Menge;
                 if (anfrage.Mindestbestand is int mindest)
                     platz.Bestand.Mindestbestand = mindest;
@@ -207,12 +275,14 @@ public class LagerService(LagerDbContext db, IPortalSteuerung portal, PortalSper
         }
         finally
         {
+            sperre.Schritt = null;
             sperre.Sperre.Release();
         }
     }
 
     private async Task<string> ZurueckstellenAsync(Lagerplatz platz, CancellationToken ct)
     {
+        sperre.Schritt = "Zurueckstellen";
         try
         {
             await portal.BoxZurueckstellenAsync(platz, ct);

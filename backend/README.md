@@ -48,12 +48,15 @@ Alle Daten sind JSON. Die genauen Typen stehen in `dashboard/src/types.ts`
 | GET     | `/api/bestand`            | alle 24 Lagerplätze mit Artikel, Menge, Mindestbestand |
 | GET     | `/api/buchungen?limit=50` | letzte Buchungen, neueste zuerst (max. 500) |
 | GET     | `/api/artikel`            | alle Artikel |
-| GET     | `/api/portal`             | Zustand des Portals (`Bereit`, `Faehrt`, `Stoerung`) |
+| POST    | `/api/artikel`            | neuen Artikel anlegen, Body `{ "bezeichnung": "Unterlegscheibe M4", "norm": "DIN 125" }` |
+| GET     | `/api/portal`             | Zustand des Portals (`Bereit`, `Faehrt`, `Stoerung`) und Schritt des laufenden Auftrags (`Holen`, `Buchen`, `Zurueckstellen`) |
 | POST    | `/api/ausgabe`            | Teile ausgeben, Body `{ "artikelId": 2, "menge": 10 }` |
 | POST    | `/api/einlagern`          | Teile einlagern, Body `{ "artikelId": 3, "menge": 50, "lagerplatzId": 20, "mindestbestand": 30 }` |
 
 Bei `einlagern` sind `lagerplatzId` und `mindestbestand` freiwillig. Ohne `lagerplatzId`
-nimmt das Backend zuerst eine Box, die schon diesen Artikel enthält, sonst die erste freie.
+nimmt das Backend zuerst eine Box, die schon diesen Artikel enthält und in die die Menge noch passt,
+sonst die erste freie (leere) Box. In eine Box passen höchstens `Lager:BoxKapazitaet` Stück
+(`appsettings.json`, Standard 500); `GET /api/bestand` liefert den Wert pro Box als `kapazitaet` mit.
 
 Antwort von `ausgabe` und `einlagern`:
 
@@ -65,9 +68,9 @@ Bei Fehlern kommt ein HTTP-Fehlercode und `{ "ok": false, "meldung": "…" }`:
 
 | Code | Wann |
 |------|------|
-| 400  | ungültiger Body, Menge ≤ 0 |
+| 400  | ungültiger Body, Menge ≤ 0 oder größer als eine Box fasst, Artikel ohne Bezeichnung |
 | 404  | Artikel oder Lagerplatz gibt es nicht, unbekannter Pfad |
-| 409  | nicht genug auf Lager, Box mit anderem Artikel belegt, keine Box frei |
+| 409  | nicht genug auf Lager, Box mit anderem Artikel belegt, Box zu voll, keine Box frei, Artikel gibt es schon |
 | 503  | Portal meldet eine Störung (es wird nichts gebucht) |
 
 Zum Ausprobieren ohne Dashboard (PowerShell):

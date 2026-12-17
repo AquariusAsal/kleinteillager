@@ -1,7 +1,17 @@
 // Alle Zugriffe auf das Backend laufen über diese Datei.
 // Wird das Backend ausgetauscht, muss hier (und in vite.config.ts) etwas geändert werden,
 // der Rest des Dashboards bleibt gleich.
-import type { AusgabeAnfrage, AusgabeAntwort, BestandEintrag, Buchung, Sitzung } from "./types";
+import type {
+  Artikel,
+  ArtikelAnlegenAnfrage,
+  AusgabeAnfrage,
+  AusgabeAntwort,
+  BestandEintrag,
+  Buchung,
+  EinlagernAnfrage,
+  PortalStatus,
+  Sitzung,
+} from "./types";
 
 const API_BASIS = "/api";
 
@@ -74,4 +84,20 @@ export function ladeBuchungen(limit = 50): Promise<Buchung[]> {
 
 export function starteAusgabe(anfrage: AusgabeAnfrage): Promise<AusgabeAntwort> {
   return holeJson("/ausgabe", { method: "POST", body: JSON.stringify(anfrage) });
+}
+
+export function starteEinlagern(anfrage: EinlagernAnfrage): Promise<AusgabeAntwort> {
+  return holeJson("/einlagern", { method: "POST", body: JSON.stringify(anfrage) });
+}
+
+export function ladeArtikel(): Promise<Artikel[]> {
+  return holeJson("/artikel");
+}
+
+export function legeArtikelAn(anfrage: ArtikelAnlegenAnfrage): Promise<Artikel> {
+  return holeJson("/artikel", { method: "POST", body: JSON.stringify(anfrage) });
+}
+
+export function ladePortal(): Promise<PortalStatus> {
+  return holeJson("/portal");
 }

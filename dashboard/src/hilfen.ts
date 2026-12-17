@@ -81,6 +81,9 @@ export function setzeThema(thema: "hell" | "dunkel") {
 const pfade = {
   lager: '<path d="M3 4h18M3 12h18M3 20h18M7 4v16M17 4v16"/>',
   ausgabe: '<path d="M12 3v12m0 0-5-5m5 5 5-5M4 21h16"/>',
+  einlagern: '<path d="M12 15V3m0 0L7 8m5-5 5 5M4 21h16"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  haken: '<path d="M5 12l5 5 9-10"/>',
   verlauf: '<path d="M4 6h16M4 12h16M4 18h10"/>',
   abmelden: '<path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/>',
   thema: '<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/>',

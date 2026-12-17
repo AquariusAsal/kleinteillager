@@ -15,6 +15,7 @@ import type { Sitzung } from "./types";
 import { zeigeAnmeldung } from "./views/anmeldung";
 import { zeigeAusgabe } from "./views/ausgabe";
 import { zeigeBuchungen } from "./views/buchungen";
+import { zeigeEinlagern } from "./views/einlagern";
 import { zeigeLager } from "./views/lager";
 
 // Jede Seite bekommt den Inhaltsbereich und die Sitzung und gibt optional eine Aufräum-Funktion zurück
@@ -24,6 +25,7 @@ type Seite = (ziel: HTMLElement, sitzung: Sitzung) => (() => void) | void;
 const seiten: Record<string, { titel: string; symbol: Parameters<typeof symbol>[0]; zeige: Seite }> = {
   lager: { titel: "Lager", symbol: "lager", zeige: zeigeLager },
   ausgabe: { titel: "Ausgabe", symbol: "ausgabe", zeige: zeigeAusgabe },
+  einlagern: { titel: "Einlagern", symbol: "einlagern", zeige: zeigeEinlagern },
   buchungen: { titel: "Verlauf", symbol: "verlauf", zeige: zeigeBuchungen },
 };
 

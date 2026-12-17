@@ -10,6 +10,9 @@ export const artikel: Artikel[] = [
   { id: 6, bezeichnung: "Sechskantmutter M5", norm: "DIN 934" },
 ];
 
+// Höchstens so viele Stück passen in eine Box (wie Lager:BoxKapazitaet im Backend)
+export const BOX_KAPAZITAET = 500;
+
 // Regal mit 4 Reihen (A–D) und 6 Spalten = 24 Boxen
 const REIHEN = ["A", "B", "C", "D"];
 const SPALTEN = 6;
@@ -38,6 +41,7 @@ export const bestand: BestandEintrag[] = lagerplaetze.map((platz) => {
     artikel: b ? artikel.find((a) => a.id === b[0])! : null,
     menge: b ? b[1] : 0,
     mindestbestand: b ? b[2] : 0,
+    kapazitaet: BOX_KAPAZITAET,
   };
 });
 
