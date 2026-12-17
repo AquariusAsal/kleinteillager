@@ -1,0 +1,181 @@
+/* Gestaltung für Laptop UND 7"-Touchdisplay (800×480 bzw. 1280×720).
+   Alle Knöpfe sind mindestens 48 px hoch, damit man sie mit dem Finger trifft. */
+
+:root {
+  --hintergrund: #f2f4f7;
+  --flaeche: #ffffff;
+  --text: #1d2433;
+  --text-leise: #5b6478;
+  --rand: #d6dbe4;
+  --akzent: #1f6feb;
+  --ok: #2e9e5b;
+  --knapp: #e0a100;
+  --leer: #d64545;
+  --radius: 10px;
+  font-family: system-ui, "Segoe UI", Roboto, sans-serif;
+  color: var(--text);
+  background: var(--hintergrund);
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; }
+h2 { margin: 0 0 0.5rem; font-size: 1.4rem; }
+h3 { margin: 1rem 0 0.5rem; font-size: 1rem; color: var(--text-leise); }
+
+/* ---------- Kopfzeile und Navigation ---------- */
+.kopf {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.5rem 1rem;
+  background: var(--text);
+  color: white;
+}
+.kopf h1 { margin: 0; font-size: 1.2rem; }
+.navigation { display: flex; gap: 0.5rem; }
+.navigation a {
+  min-height: 48px;
+  min-width: 96px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 1rem;
+  border-radius: var(--radius);
+  color: white;
+  text-decoration: none;
+  font-weight: 600;
+  background: rgba(255, 255, 255, 0.1);
+}
+.navigation a.aktiv { background: var(--akzent); }
+
+main { padding: 1rem; max-width: 1280px; margin: 0 auto; }
+
+.seitenkopf {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+.zusammenfassung { margin: 0 0 0.75rem; color: var(--text-leise); }
+.fehlertext { color: var(--leer); font-weight: 600; }
+
+/* ---------- Lagerübersicht (Regal) ---------- */
+.legende { display: flex; align-items: center; gap: 0.4rem; color: var(--text-leise); }
+.punkt { width: 14px; height: 14px; border-radius: 50%; display: inline-block; margin-left: 0.6rem; }
+.punkt.ok { background: var(--ok); }
+.punkt.knapp { background: var(--knapp); }
+.punkt.leer { background: var(--leer); }
+
+.regal {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 0.5rem;
+}
+.box {
+  min-height: 84px;
+  padding: 0.4rem 0.5rem;
+  border-radius: var(--radius);
+  background: var(--flaeche);
+  border: 2px solid var(--rand);
+  border-left-width: 8px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.box.ok { border-left-color: var(--ok); }
+.box.knapp { border-left-color: var(--knapp); background: #fff8e1; }
+.box.leer { border-left-color: var(--leer); background: #fdecec; }
+.box.frei { opacity: 0.5; border-style: dashed; }
+.box-name { font-size: 0.8rem; font-weight: 700; color: var(--text-leise); }
+.box-artikel { font-size: 0.85rem; line-height: 1.2; }
+.box-menge { font-size: 1.2rem; font-weight: 700; }
+
+/* ---------- Buchungsverlauf ---------- */
+.tabelle-rahmen { overflow-x: auto; background: var(--flaeche); border-radius: var(--radius); }
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: 0.7rem; text-align: left; border-bottom: 1px solid var(--rand); }
+th { background: #e8ecf2; font-size: 0.9rem; }
+.zahl { text-align: right; font-variant-numeric: tabular-nums; font-weight: 700; }
+.zahl.plus { color: var(--ok); }
+.zahl.minus { color: var(--leer); }
+.typ { padding: 0.15rem 0.5rem; border-radius: 999px; font-size: 0.85rem; background: #e8ecf2; }
+.typ.einlagerung { background: #dff3e7; }
+.typ.ausgabe { background: #fde3e3; }
+.typ.korrektur { background: #fff1c2; }
+
+/* ---------- Knöpfe ---------- */
+.knopf {
+  min-height: 48px;
+  padding: 0 1.2rem;
+  border: none;
+  border-radius: var(--radius);
+  background: var(--akzent);
+  color: white;
+  font-size: 1.1rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.knopf:active { transform: scale(0.97); }
+.knopf:disabled { background: #a9b2c3; cursor: not-allowed; }
+.knopf.klein { font-size: 1rem; background: #4a5568; }
+.knopf.rund { width: 64px; height: 64px; font-size: 2rem; padding: 0; }
+.knopf.gross { width: 100%; min-height: 72px; margin-top: 1.2rem; font-size: 1.3rem; background: var(--ok); }
+.knopf.gross:disabled { background: #a9b2c3; }
+
+/* ---------- Ausgabe ---------- */
+.artikel-auswahl {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 0.5rem;
+}
+.artikel-knopf {
+  min-height: 72px;
+  padding: 0.6rem 0.8rem;
+  text-align: left;
+  border: 2px solid var(--rand);
+  border-radius: var(--radius);
+  background: var(--flaeche);
+  font-size: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  cursor: pointer;
+}
+.artikel-knopf span { color: var(--text-leise); font-size: 0.85rem; }
+.artikel-knopf.gewaehlt { border-color: var(--akzent); background: #e7f0ff; box-shadow: 0 0 0 2px var(--akzent); }
+.artikel-knopf:disabled { opacity: 0.45; cursor: not-allowed; }
+
+.menge-wahl { display: flex; align-items: center; gap: 0.8rem; flex-wrap: wrap; }
+.menge-anzeige { min-width: 120px; text-align: center; font-size: 1.8rem; font-weight: 700; }
+.schnellwahl { display: flex; gap: 0.5rem; margin-left: auto; }
+
+/* ---------- Meldung unten ---------- */
+.meldung {
+  position: fixed;
+  left: 50%;
+  bottom: 1rem;
+  transform: translateX(-50%);
+  padding: 1rem 1.5rem;
+  border-radius: var(--radius);
+  color: white;
+  font-size: 1.1rem;
+  font-weight: 600;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+}
+.meldung.erfolg { background: var(--ok); }
+.meldung.fehler { background: var(--leer); }
+
+/* ---------- Kleine Bildschirme (7"-Display 800×480) ---------- */
+@media (max-width: 820px) {
+  main { padding: 0.5rem; }
+  .kopf h1 { font-size: 1rem; }
+  .navigation a { min-width: 80px; padding: 0 0.6rem; }
+  .box { min-height: 64px; padding: 0.3rem 0.5rem; }
+  .regal { gap: 0.4rem; }
+  .zusammenfassung { margin-bottom: 0.4rem; }
+  .box-artikel { font-size: 0.75rem; }
+  .box-menge { font-size: 1rem; }
+  .schnellwahl { margin-left: 0; }
+}

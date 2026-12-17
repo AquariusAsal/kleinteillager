@@ -1,0 +1,16 @@
+﻿# Abhaengigkeiten und Build-Ausgabe
+node_modules/
+dist/
+
+# Umgebungsvariablen / Secrets
+.env
+.env.*
+!.env.example
+
+# Logs und Systemdateien
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
