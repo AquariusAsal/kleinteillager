@@ -1,0 +1,93 @@
+using System.Text.Json.Serialization;
+using Kleinteilelager.Api.Daten;
+using Kleinteilelager.Api.Dienste;
+using Kleinteilelager.Api.Dtos;
+using Kleinteilelager.Api.Portal;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.FileProviders;
+
+var builder = WebApplication.CreateBuilder(args);
+
+// ---------- Datenbank: SQLite (Entwicklung) oder MariaDB (Betrieb), siehe appsettings.json ----------
+var dbAnbieter = builder.Configuration["Datenbank:Anbieter"] ?? "Sqlite";
+var dbVerbindung = builder.Configuration["Datenbank:Verbindung"]
+    ?? throw new InvalidOperationException("Datenbank:Verbindung fehlt in appsettings.json");
+
+builder.Services.AddDbContext<LagerDbContext>(o =>
+{
+    switch (dbAnbieter.ToLowerInvariant())
+    {
+        case "sqlite":
+            o.UseSqlite(dbVerbindung);
+            break;
+        case "mariadb":
+            var version = builder.Configuration["Datenbank:ServerVersion"] ?? "11.4.0-mariadb";
+            o.UseMySql(dbVerbindung, ServerVersion.Parse(version));
+            break;
+        default:
+            throw new InvalidOperationException($"Unbekannter Datenbank-Anbieter '{dbAnbieter}' (Sqlite oder MariaDb).");
+    }
+});
+
+// ---------- Portal: hier wird später die echte Steuerung eingetragen ----------
+var portalOptionen = builder.Configuration.GetSection("Portal").Get<PortalOptionen>() ?? new PortalOptionen();
+builder.Services.AddSingleton(portalOptionen);
+builder.Services.AddSingleton<IPortalSteuerung>(sp => portalOptionen.Art.ToLowerInvariant() switch
+{
+    "simuliert" => ActivatorUtilities.CreateInstance<SimuliertesPortal>(sp),
+    // "s7-1200" => ActivatorUtilities.CreateInstance<S7Portal>(sp),
+    // "esp32"   => ActivatorUtilities.CreateInstance<Esp32Portal>(sp),
+    _ => throw new InvalidOperationException($"Unbekannte Portal-Art '{portalOptionen.Art}'."),
+});
+builder.Services.AddSingleton<PortalSperre>();
+builder.Services.AddScoped<LagerService>();
+
+builder.Services.AddControllers()
+    .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()))
+    .ConfigureApiBehaviorOptions(o =>
+    {
+        // Ungültige Anfragen (z. B. kein JSON, "menge": "abc") im selben Format wie alle Fehler beantworten,
+        // damit das Dashboard die Meldung anzeigen kann.
+        o.InvalidModelStateResponseFactory = _ =>
+            new BadRequestObjectResult(new BuchungsAntwort(false, "Ungültige Anfrage."));
+    });
+
+var app = builder.Build();
+
+// "dotnet run -- --schema" gibt nur das CREATE-Skript für die eingestellte Datenbank aus
+// (so entsteht datenbank/schema_mariadb.sql) und beendet sich dann.
+if (args.Contains("--schema"))
+{
+    using var scope = app.Services.CreateScope();
+    Console.WriteLine(scope.ServiceProvider.GetRequiredService<LagerDbContext>().Database.GenerateCreateScript());
+    return;
+}
+
+// Datenbank anlegen (falls nötig) und beim ersten Start mit Beispieldaten füllen
+using (var scope = app.Services.CreateScope())
+{
+    var db = scope.ServiceProvider.GetRequiredService<LagerDbContext>();
+    db.Database.EnsureCreated();
+    Startdaten.Einspielen(db);
+    app.Logger.LogInformation("Datenbank: {Anbieter}, Portal: {Portal}", dbAnbieter, portalOptionen.Art);
+}
+
+// Fertig gebautes Dashboard (dashboard/dist) mit ausliefern, wenn vorhanden.
+// Dann reicht im Betrieb ein einziges Programm auf dem Rechner am Lager.
+var dashboardOrdner = Path.GetFullPath(
+    Path.Combine(builder.Environment.ContentRootPath, builder.Configuration["Dashboard:Ordner"] ?? "../../dashboard/dist"));
+if (Directory.Exists(dashboardOrdner))
+{
+    var dateien = new PhysicalFileProvider(dashboardOrdner);
+    app.UseDefaultFiles(new DefaultFilesOptions { FileProvider = dateien });
+    app.UseStaticFiles(new StaticFileOptions { FileProvider = dateien });
+    app.Logger.LogInformation("Dashboard wird ausgeliefert aus {Ordner}", dashboardOrdner);
+}
+
+app.MapControllers();
+
+// Unbekannte /api/...-Pfade im gleichen Fehlerformat beantworten
+app.Map("/api/{**rest}", () => Results.Json(new BuchungsAntwort(false, "Unbekannter Endpunkt."), statusCode: 404));
+
+app.Run();
