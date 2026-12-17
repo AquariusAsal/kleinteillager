@@ -1,0 +1,12 @@
+**/node_modules
+**/dist
+**/bin
+**/obj
+**/*.db
+**/*.db-shm
+**/*.db-wal
+.git
+.vscode
+.idea
+.env
+.env.*

@@ -9,6 +9,11 @@ using Microsoft.Extensions.FileProviders;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// Hosting-Dienste wie Render geben den Port über die Umgebungsvariable PORT vor.
+var hostingPort = Environment.GetEnvironmentVariable("PORT");
+if (!string.IsNullOrWhiteSpace(hostingPort))
+    builder.Configuration["Urls"] = $"http://0.0.0.0:{hostingPort}";
+
 // ---------- Datenbank: SQLite (Entwicklung) oder MariaDB (Betrieb), siehe appsettings.json ----------
 var dbAnbieter = builder.Configuration["Datenbank:Anbieter"] ?? "Sqlite";
 var dbVerbindung = builder.Configuration["Datenbank:Verbindung"]
@@ -71,6 +76,50 @@ using (var scope = app.Services.CreateScope())
     db.Database.EnsureCreated();
     Startdaten.Einspielen(db);
     app.Logger.LogInformation("Datenbank: {Anbieter}, Portal: {Portal}", dbAnbieter, portalOptionen.Art);
+}
+
+// ---------- Zugriffsschutz für den Online-Betrieb (siehe "Zugriff" in appsettings.json) ----------
+// Zugriff:Passwort  -> gesetzt: Browser fragt nach Benutzername/Passwort (Basic-Auth, nur über HTTPS sinnvoll)
+// Zugriff:NurLesen  -> true: Ausgabe und Einlagern sind gesperrt, das Dashboard zeigt nur an
+var zugriffBenutzer = app.Configuration["Zugriff:Benutzer"] ?? "lager";
+var zugriffPasswort = app.Configuration["Zugriff:Passwort"];
+var nurLesen = app.Configuration.GetValue("Zugriff:NurLesen", false);
+if (!string.IsNullOrEmpty(zugriffPasswort) || nurLesen)
+{
+    var erwartet = string.IsNullOrEmpty(zugriffPasswort)
+        ? null
+        : System.Text.Encoding.UTF8.GetBytes($"{zugriffBenutzer}:{zugriffPasswort}");
+
+    app.Use(async (kontext, weiter) =>
+    {
+        if (erwartet is not null)
+        {
+            var kopf = kontext.Request.Headers.Authorization.ToString();
+            byte[] gesendet = [];
+            if (kopf.StartsWith("Basic ", StringComparison.OrdinalIgnoreCase))
+            {
+                try { gesendet = Convert.FromBase64String(kopf[6..].Trim()); } catch (FormatException) { }
+            }
+            if (!System.Security.Cryptography.CryptographicOperations.FixedTimeEquals(gesendet, erwartet))
+            {
+                kontext.Response.StatusCode = 401;
+                kontext.Response.Headers.WWWAuthenticate = "Basic realm=\"Kleinteilelager\", charset=\"UTF-8\"";
+                await kontext.Response.WriteAsJsonAsync(new BuchungsAntwort(false, "Anmeldung erforderlich."));
+                return;
+            }
+        }
+
+        if (nurLesen && kontext.Request.Path.StartsWithSegments("/api") && !HttpMethods.IsGet(kontext.Request.Method))
+        {
+            kontext.Response.StatusCode = 403;
+            await kontext.Response.WriteAsJsonAsync(new BuchungsAntwort(false, "Nur-Lesen-Modus: Ausgabe und Einlagern sind in dieser Online-Version gesperrt."));
+            return;
+        }
+
+        await weiter();
+    });
+    app.Logger.LogInformation("Zugriffsschutz: Passwort {Passwort}, Nur-Lesen {NurLesen}",
+        erwartet is null ? "aus" : "an", nurLesen ? "an" : "aus");
 }
 
 // Fertig gebautes Dashboard (dashboard/dist) mit ausliefern, wenn vorhanden.

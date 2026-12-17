@@ -31,3 +31,18 @@ Details stehen in [`backend/README.md`](backend/README.md) und [`dashboard/READM
 - Das Portal ist noch **simuliert**: Ob eine Siemens S7-1200 oder ein ESP32 die Mechanik
   steuert, ist offen. Die Hardware wird später über die Schnittstelle `IPortalSteuerung`
   angebunden, ohne dass sich Dashboard oder Datenbank ändern.
+
+## Online betreiben (Docker)
+
+Das `Dockerfile` im Hauptordner baut Dashboard und Backend in einen Container. Es läuft bei jedem
+Anbieter, der Docker-Container startet (z. B. Railway oder Fly.io). Der Anbieter gibt den Port über
+`PORT` vor, die Datenbank liegt unter `/data` (dort ein dauerhaftes Volume einhängen).
+
+Einstellungen werden beim Anbieter als Umgebungsvariablen gesetzt, nicht im Repository:
+
+| Variable | Bedeutung |
+|---|---|
+| `Zugriff__Passwort` | wenn gesetzt, fragt der Browser nach Benutzer `lager` und diesem Passwort |
+| `Zugriff__Benutzer` | anderer Benutzername als `lager` (optional) |
+| `Zugriff__NurLesen` | `true`: Ausgabe und Einlagern gesperrt, Dashboard zeigt nur an |
+| `Datenbank__Anbieter` / `Datenbank__Verbindung` | statt SQLite eine gehostete MariaDB verwenden |
