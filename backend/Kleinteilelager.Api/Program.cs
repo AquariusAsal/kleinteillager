@@ -90,4 +90,20 @@ app.MapControllers();
 // Unbekannte /api/...-Pfade im gleichen Fehlerformat beantworten
 app.Map("/api/{**rest}", () => Results.Json(new BuchungsAntwort(false, "Unbekannter Endpunkt."), statusCode: 404));
 
-app.Run();
+var adresse = app.Configuration["Urls"] ?? "http://localhost:5000";
+try
+{
+    app.Run();
+}
+catch (IOException f) when (f.InnerException is Microsoft.AspNetCore.Connections.AddressInUseException
+                            || f.Message.Contains("address already in use", StringComparison.OrdinalIgnoreCase))
+{
+    // Typischer Fall: ein anderes Programm benutzt den Port schon.
+    Console.Error.WriteLine();
+    Console.Error.WriteLine($"FEHLER: Die Adresse {adresse} ist schon belegt – ein anderes Programm benutzt diesen Port.");
+    Console.Error.WriteLine("Entweder das andere Programm beenden oder in appsettings.json bei \"Urls\" einen anderen Port");
+    Console.Error.WriteLine("eintragen (dann auch BACKEND_URL in dashboard/vite.config.ts anpassen).");
+    Console.Error.WriteLine("Welches Programm den Port belegt, zeigt in PowerShell:");
+    Console.Error.WriteLine($"  Get-NetTCPConnection -LocalPort {new Uri(adresse.Split(';')[0]).Port} -State Listen | ForEach-Object {{ Get-Process -Id $_.OwningProcess }}");
+    Environment.ExitCode = 1;
+}

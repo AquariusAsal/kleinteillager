@@ -17,7 +17,7 @@ Zuerst das Backend starten (siehe `backend/README.md`), dann:
 ```bash
 cd dashboard
 npm install      # nur beim ersten Mal
-npm run dev      # mit echtem Backend auf http://localhost:8000
+npm run dev      # mit echtem Backend auf http://localhost:5080
 npm run dev:mock # ohne Backend, mit Mock-Server
 ```
 
@@ -33,7 +33,7 @@ Weitere Befehle:
 | `npm run preview` | zeigt den Build an (ohne Mock-Server, braucht echtes Backend) |
 
 Nach `npm run build` kann auch das Backend selbst den Ordner `dist/` ausliefern
-(dann nur <http://localhost:8000> öffnen).
+(dann nur <http://localhost:5080> öffnen).
 
 ## Seiten
 
@@ -75,7 +75,7 @@ Beispiel `/api/bestand` (ein Eintrag):
 ## Backend oder Mock
 
 `npm run dev` leitet alle Anfragen an `/api/...` an `BACKEND_URL` in `vite.config.ts` weiter
-(Standard `http://localhost:8000`). `npm run dev:mock` startet Vite im Modus „mock“,
+(Standard `http://localhost:5080`). `npm run dev:mock` startet Vite im Modus „mock“,
 dann antwortet der Mock-Server.
 
 ## Ordnerstruktur

@@ -21,7 +21,7 @@ cd backend/Kleinteilelager.Api
 dotnet run
 ```
 
-Das Backend läuft dann unter <http://localhost:8000>.
+Das Backend läuft dann unter <http://localhost:5080>.
 Beim ersten Start wird die Datei `kleinteilelager.db` angelegt und mit Beispieldaten
 gefüllt (24 Boxen, 6 Artikel, 5 alte Buchungen – dieselben wie im Mock des Dashboards).
 Zum Zurücksetzen einfach `kleinteilelager.db` löschen und neu starten.
@@ -30,13 +30,13 @@ Zusammen mit dem Dashboard (zweites Terminal):
 
 ```bash
 cd dashboard
-npm run dev        # leitet /api/... an http://localhost:8000 weiter
+npm run dev        # leitet /api/... an http://localhost:5080 weiter
 ```
 
 Dann <http://localhost:5173> öffnen.
 
 **Ein Programm für alles:** Nach `npm run build` im Ordner `dashboard` liefert das Backend
-die fertige Seite selbst aus. Dann reicht `dotnet run` und <http://localhost:8000> im Browser.
+die fertige Seite selbst aus. Dann reicht `dotnet run` und <http://localhost:5080> im Browser.
 
 ## REST-Schnittstelle
 
@@ -73,8 +73,8 @@ Bei Fehlern kommt ein HTTP-Fehlercode und `{ "ok": false, "meldung": "…" }`:
 Zum Ausprobieren ohne Dashboard (PowerShell):
 
 ```powershell
-Invoke-RestMethod http://localhost:8000/api/bestand
-Invoke-RestMethod http://localhost:8000/api/ausgabe -Method Post -ContentType application/json -Body '{"artikelId":2,"menge":10}'
+Invoke-RestMethod http://localhost:5080/api/bestand
+Invoke-RestMethod http://localhost:5080/api/ausgabe -Method Post -ContentType application/json -Body '{"artikelId":2,"menge":10}'
 ```
 
 ## Ablauf einer Ausgabe
@@ -151,7 +151,7 @@ Bei einer Störung wirft die Klasse eine `PortalFehler`-Ausnahme.
 
 | Schlüssel               | Standard | Bedeutung |
 |-------------------------|----------|-----------|
-| `Urls`                  | `http://localhost:8000` | Adresse; für Zugriff im Netz `http://0.0.0.0:8000` |
+| `Urls`                  | `http://localhost:5080` | Adresse; für Zugriff im Netz `http://0.0.0.0:5080` |
 | `Datenbank:Anbieter`    | `Sqlite` | `Sqlite` oder `MariaDb` |
 | `Datenbank:Verbindung`  | `Data Source=kleinteilelager.db` | Verbindungszeichenfolge |
 | `Datenbank:ServerVersion` | `11.4.0-mariadb` | nur MariaDB |

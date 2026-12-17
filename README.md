@@ -13,7 +13,7 @@ Ein Portal holt die gewünschte Box aus dem Regal, die Bedienung läuft über ei
 Voraussetzungen: [.NET SDK 10](https://dotnet.microsoft.com/download) und [Node.js](https://nodejs.org) ab 20.
 
 ```bash
-# Terminal 1 – Backend (http://localhost:8000)
+# Terminal 1 – Backend (http://localhost:5080)
 cd backend/Kleinteilelager.Api
 dotnet run
 
