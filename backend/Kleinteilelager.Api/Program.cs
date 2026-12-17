@@ -3,6 +3,7 @@ using Kleinteilelager.Api.Daten;
 using Kleinteilelager.Api.Dienste;
 using Kleinteilelager.Api.Dtos;
 using Kleinteilelager.Api.Portal;
+using Kleinteilelager.Api.Zugriff;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.FileProviders;
@@ -47,6 +48,7 @@ builder.Services.AddSingleton<IPortalSteuerung>(sp => portalOptionen.Art.ToLower
 });
 builder.Services.AddSingleton<PortalSperre>();
 builder.Services.AddScoped<LagerService>();
+builder.AddZugriffsschutz();
 
 builder.Services.AddControllers()
     .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()))
@@ -78,49 +80,8 @@ using (var scope = app.Services.CreateScope())
     app.Logger.LogInformation("Datenbank: {Anbieter}, Portal: {Portal}", dbAnbieter, portalOptionen.Art);
 }
 
-// ---------- Zugriffsschutz für den Online-Betrieb (siehe "Zugriff" in appsettings.json) ----------
-// Zugriff:Passwort  -> gesetzt: Browser fragt nach Benutzername/Passwort (Basic-Auth, nur über HTTPS sinnvoll)
-// Zugriff:NurLesen  -> true: Ausgabe und Einlagern sind gesperrt, das Dashboard zeigt nur an
-var zugriffBenutzer = app.Configuration["Zugriff:Benutzer"] ?? "lager";
-var zugriffPasswort = app.Configuration["Zugriff:Passwort"];
-var nurLesen = app.Configuration.GetValue("Zugriff:NurLesen", false);
-if (!string.IsNullOrEmpty(zugriffPasswort) || nurLesen)
-{
-    var erwartet = string.IsNullOrEmpty(zugriffPasswort)
-        ? null
-        : System.Text.Encoding.UTF8.GetBytes($"{zugriffBenutzer}:{zugriffPasswort}");
-
-    app.Use(async (kontext, weiter) =>
-    {
-        if (erwartet is not null)
-        {
-            var kopf = kontext.Request.Headers.Authorization.ToString();
-            byte[] gesendet = [];
-            if (kopf.StartsWith("Basic ", StringComparison.OrdinalIgnoreCase))
-            {
-                try { gesendet = Convert.FromBase64String(kopf[6..].Trim()); } catch (FormatException) { }
-            }
-            if (!System.Security.Cryptography.CryptographicOperations.FixedTimeEquals(gesendet, erwartet))
-            {
-                kontext.Response.StatusCode = 401;
-                kontext.Response.Headers.WWWAuthenticate = "Basic realm=\"Kleinteilelager\", charset=\"UTF-8\"";
-                await kontext.Response.WriteAsJsonAsync(new BuchungsAntwort(false, "Anmeldung erforderlich."));
-                return;
-            }
-        }
-
-        if (nurLesen && kontext.Request.Path.StartsWithSegments("/api") && !HttpMethods.IsGet(kontext.Request.Method))
-        {
-            kontext.Response.StatusCode = 403;
-            await kontext.Response.WriteAsJsonAsync(new BuchungsAntwort(false, "Nur-Lesen-Modus: Ausgabe und Einlagern sind in dieser Online-Version gesperrt."));
-            return;
-        }
-
-        await weiter();
-    });
-    app.Logger.LogInformation("Zugriffsschutz: Passwort {Passwort}, Nur-Lesen {NurLesen}",
-        erwartet is null ? "aus" : "an", nurLesen ? "an" : "aus");
-}
+// ---------- Zugriffsschutz für den Online-Betrieb (Anmeldung + Nur-Lesen, siehe Zugriff/Zugriffsschutz.cs) ----------
+app.UseZugriffsschutz();
 
 // Fertig gebautes Dashboard (dashboard/dist) mit ausliefern, wenn vorhanden.
 // Dann reicht im Betrieb ein einziges Programm auf dem Rechner am Lager.
@@ -130,7 +91,17 @@ if (Directory.Exists(dashboardOrdner))
 {
     var dateien = new PhysicalFileProvider(dashboardOrdner);
     app.UseDefaultFiles(new DefaultFilesOptions { FileProvider = dateien });
-    app.UseStaticFiles(new StaticFileOptions { FileProvider = dateien });
+    app.UseStaticFiles(new StaticFileOptions
+    {
+        FileProvider = dateien,
+        // index.html immer neu laden, damit nach einem Update sofort die neue Version erscheint
+        // (die übrigen Dateien haben einen Hash im Namen und dürfen im Cache bleiben)
+        OnPrepareResponse = d =>
+        {
+            if (d.File.Name.EndsWith(".html", StringComparison.OrdinalIgnoreCase))
+                d.Context.Response.Headers.CacheControl = "no-cache";
+        },
+    });
     app.Logger.LogInformation("Dashboard wird ausgeliefert aus {Ordner}", dashboardOrdner);
 }
 

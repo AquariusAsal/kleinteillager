@@ -28,7 +28,8 @@ COPY --from=dashboard /src/dashboard/dist ./wwwroot-dashboard
 ENV PORT=10000 \
     Dashboard__Ordner=/app/wwwroot-dashboard \
     Datenbank__Anbieter=Sqlite \
-    Datenbank__Verbindung="Data Source=/data/kleinteilelager.db"
+    Datenbank__Verbindung="Data Source=/data/kleinteilelager.db" \
+    Zugriff__SchluesselOrdner=/data/schluessel
 RUN mkdir -p /data
 EXPOSE 10000
 ENTRYPOINT ["dotnet", "Kleinteilelager.Api.dll"]

@@ -3,19 +3,21 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
     <title>Kleinteilelager</title>
+    <script>
+      // Hell/Dunkel schon vor dem ersten Zeichnen setzen, damit nichts aufblitzt
+      (function () {
+        var t = localStorage.getItem("kleinteilelager.thema");
+        if (t !== "hell" && t !== "dunkel")
+          t = matchMedia("(prefers-color-scheme: dark)").matches ? "dunkel" : "hell";
+        document.documentElement.dataset.thema = t;
+      })();
+    </script>
   </head>
   <body>
-    <header class="kopf">
-      <h1>Kleinteilelager</h1>
-      <nav class="navigation">
-        <a href="#/lager" data-seite="lager">Lager</a>
-        <a href="#/ausgabe" data-seite="ausgabe">Ausgabe</a>
-        <a href="#/buchungen" data-seite="buchungen">Verlauf</a>
-      </nav>
-    </header>
-    <main id="inhalt"></main>
-    <div id="meldung" class="meldung" hidden></div>
+    <div id="app"></div>
+    <div id="meldung" class="meldung" role="status" aria-live="polite" hidden></div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

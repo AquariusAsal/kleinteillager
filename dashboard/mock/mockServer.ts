@@ -4,6 +4,7 @@
 //   GET  /api/bestand            -> BestandEintrag[]
 //   GET  /api/buchungen?limit=50 -> Buchung[] (neueste zuerst)
 //   POST /api/ausgabe            -> AusgabeAntwort   Body: { artikelId, menge }
+//   GET  /api/sitzung            -> Sitzung (im Mock immer ohne Anmeldung)
 //
 // Die Daten liegen nur im Arbeitsspeicher (keine Datenbank).
 import type { Plugin } from "vite";
@@ -75,6 +76,11 @@ export function mockApi(): Plugin {
     configureServer(server) {
       server.middlewares.use(async (req, res, next) => {
         const url = new URL(req.url ?? "/", "http://localhost");
+
+        // Im Mock gibt es keine Anmeldung (wie das Backend ohne Zugriff:Passwort)
+        if (url.pathname === "/api/sitzung" || url.pathname === "/api/anmelden" || url.pathname === "/api/abmelden") {
+          return sendeJson(res, 200, { anmeldungNoetig: false, angemeldet: true, benutzer: null, nurLesen: false });
+        }
 
         if (req.method === "GET" && url.pathname === "/api/bestand") {
           return sendeJson(res, 200, bestand);

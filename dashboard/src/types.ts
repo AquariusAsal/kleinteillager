@@ -49,3 +49,11 @@ export interface AusgabeAntwort {
   meldung: string;
   buchung?: Buchung;
 }
+
+/** Antwort von GET /api/sitzung, POST /api/anmelden und POST /api/abmelden */
+export interface Sitzung {
+  anmeldungNoetig: boolean; // false = kein Passwort eingestellt (lokale Entwicklung)
+  angemeldet: boolean;
+  benutzer: string | null;
+  nurLesen: boolean; // true = Ausgabe und Einlagern sind gesperrt
+}

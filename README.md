@@ -42,7 +42,8 @@ Einstellungen werden beim Anbieter als Umgebungsvariablen gesetzt, nicht im Repo
 
 | Variable | Bedeutung |
 |---|---|
-| `Zugriff__Passwort` | wenn gesetzt, fragt der Browser nach Benutzer `lager` und diesem Passwort |
+| `Zugriff__Passwort` | wenn gesetzt, zeigt das Dashboard einen Anmelde-Bildschirm (Benutzer `lager` + dieses Passwort). Nach 5 Fehlversuchen ist die Anmeldung 15 Minuten gesperrt |
 | `Zugriff__Benutzer` | anderer Benutzername als `lager` (optional) |
 | `Zugriff__NurLesen` | `true`: Ausgabe und Einlagern gesperrt, Dashboard zeigt nur an |
+| `Zugriff__SchluesselOrdner` | Ordner für die Sitzungs-Schlüssel, damit man nach einem Neustart angemeldet bleibt (im Docker-Image `/data/schluessel`) |
 | `Datenbank__Anbieter` / `Datenbank__Verbindung` | statt SQLite eine gehostete MariaDB verwenden |
