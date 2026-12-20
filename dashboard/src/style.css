@@ -115,6 +115,17 @@ button { cursor: pointer; }
   font-size: 15px;
   letter-spacing: 0.02em;
 }
+/* SORTIX-Zeichen: weiße Kachel, damit es auf dunkler Kopfzeile lesbar bleibt */
+.marke-logo {
+  display: block;
+  width: 32px;
+  height: 32px;
+  padding: 2px;
+  background: #fff;
+  border-radius: 6px;
+  flex: none;
+}
+.marke-ix { color: #ff6702; } /* Orange aus dem SORTIX-Logo */
 .marke-text {
   font-family: var(--schrift-titel);
   font-weight: 600;
@@ -786,7 +797,7 @@ button { cursor: pointer; }
 
 /* ---------- Startbild ---------- */
 .startbild { min-height: 100dvh; display: grid; place-items: center; padding: var(--abstand); }
-.startbild > .marke-zeichen { animation: pulsieren 1.2s ease-in-out infinite; }
+.startbild > .marke-logo { width: 64px; height: 64px; padding: 4px; border-radius: 12px; animation: pulsieren 1.2s ease-in-out infinite; }
 .startbild.fehler .zustand { max-width: 560px; }
 
 /* ---------- Anmeldung ---------- */
@@ -804,6 +815,9 @@ button { cursor: pointer; }
   background-size: 24px 24px;
   color: #e8e6df;
 }
+/* Auf der Anmeldung immer Zeichen + Name zeigen, etwas größer */
+.anmeldung-tafel .marke-text { display: inline; font-size: 24px; }
+.anmeldung-tafel .marke-logo { width: 40px; height: 40px; }
 .schema {
   display: grid;
   grid-template-columns: repeat(6, 1fr);

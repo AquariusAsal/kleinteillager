@@ -35,12 +35,12 @@ let sitzung: Sitzung | null = null;
 
 function zeigeOberflaeche(s: Sitzung) {
   sitzung = s;
-  document.title = "Kleinteilelager";
+  document.title = "SORTIX";
   app.innerHTML = `
     <header class="kopf">
-      <a class="marke" href="#/lager" aria-label="Kleinteilelager, zur Übersicht">
-        <span class="marke-zeichen">KTL</span>
-        <span class="marke-text">Kleinteilelager</span>
+      <a class="marke" href="#/lager" aria-label="SORTIX, zur Übersicht">
+        <img class="marke-logo" src="/sortix-zeichen.png" alt="" width="32" height="32" />
+        <span class="marke-text">SORT<span class="marke-ix">IX</span></span>
       </a>
       <nav class="navigation" aria-label="Hauptnavigation">
         ${Object.entries(seiten)
@@ -84,7 +84,7 @@ function navigiere() {
   if (aufraeumen) aufraeumen();
   inhalt.innerHTML = "";
   aufraeumen = seiten[seite].zeige(inhalt, sitzung);
-  document.title = `${seiten[seite].titel} · Kleinteilelager`;
+  document.title = `${seiten[seite].titel} · SORTIX`;
 
   document.querySelectorAll<HTMLAnchorElement>(".navigation a").forEach((link) => {
     const aktiv = link.dataset.seite === seite;
@@ -103,7 +103,7 @@ function zeigeLogin(hinweis?: string) {
 }
 
 async function start() {
-  app.innerHTML = `<div class="startbild"><span class="marke-zeichen">KTL</span></div>`;
+  app.innerHTML = `<div class="startbild"><img class="marke-logo" src="/sortix-zeichen.png" alt="SORTIX" width="64" height="64" /></div>`;
   try {
     const s = await ladeSitzung();
     if (s.anmeldungNoetig && !s.angemeldet) {

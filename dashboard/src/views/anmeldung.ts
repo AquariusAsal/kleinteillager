@@ -18,11 +18,11 @@ function regalSchema(): string {
 }
 
 export function zeigeAnmeldung(ziel: HTMLElement, optionen: Optionen, angemeldet: (s: Sitzung) => void) {
-  document.title = "Anmelden · Kleinteilelager";
+  document.title = "Anmelden · SORTIX";
   ziel.innerHTML = `
     <div class="anmeldung">
       <aside class="anmeldung-tafel">
-        <div class="marke"><span class="marke-zeichen">KTL</span><span class="marke-text">Kleinteilelager</span></div>
+        <div class="marke"><img class="marke-logo" src="/sortix-zeichen.png" alt="" width="32" height="32" /><span class="marke-text">SORT<span class="marke-ix">IX</span></span></div>
         ${regalSchema()}
         <div class="tafel-fuss">
           <p class="tafel-titel">Automatisches Kleinteilelager<br />mit Ausgabeportal</p>
